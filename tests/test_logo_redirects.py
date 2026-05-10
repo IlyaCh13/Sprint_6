@@ -1,6 +1,4 @@
 import allure
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.support import expected_conditions
 
 from pages.landing_page import LandingPage
 from pages.dzen_page import DzenPage
@@ -19,8 +17,8 @@ class TestLogoRedirects:
         # Кликаем по логотипу Самоката
         landing_page.click_logo_scooter()
 
-        # Проверяем, что вернулись на главную страницу — сравниваем текущий URL с базовым URL
-        # rstrip('/') нужен для корректного сравнения URL, так как в некоторых случаях может быть лишний слэш в конце
+        # Проверяем, что вернулись на главную страницу
+        # rstrip('/') нужен потому что в URL может быть слэш в конце, а может и не быть
         current_url = landing_page.get_current_url()
         assert current_url.rstrip('/') == BASE_URL.rstrip('/')
 
@@ -30,16 +28,13 @@ class TestLogoRedirects:
         landing_page.open()
         landing_page.click_logo_yandex()
 
-        # Логотип Яндекса открывает Дзен в новой вкладке — переключаемся на неё
-        WebDriverWait(driver, 10).until(expected_conditions.number_of_windows_to_be(2))
-        driver.switch_to.window(driver.window_handles[1])
-
-        # Дожидаемся, что URL новой вкладки содержит "dzen"
-        WebDriverWait(driver, 10).until(expected_conditions.url_contains(DZEN_URL_PART))
+        # Переключение на новую вкладку и ожидание URL — внутри методов DzenPage,
+        # в тесте к driver напрямую не обращаемся
+        dzen_page = DzenPage(driver)
+        dzen_page.switch_to_dzen_tab()
 
         # На Дзене может появиться попап "Установить Яндекс Браузер" — закрываем его
-        dzen_page = DzenPage(driver)
         dzen_page.close_browser_popup()
 
         # Проверяем, что URL содержит "dzen"
-        assert DZEN_URL_PART in dzen_page.get_current_url()
+        dzen_page.check_url_contains(DZEN_URL_PART)

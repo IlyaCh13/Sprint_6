@@ -1,26 +1,32 @@
 import allure
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.support import expected_conditions
 
+from pages.base_page import BasePage
 from locators.locators_dzen_page import DzenPageLocators
+from urls import DZEN_URL_PART
 
 
-class DzenPage:
+class DzenPage(BasePage):
 
-    def __init__(self, driver):
-        self.driver = driver
+    @allure.step('Перейти на новую вкладку и дождаться загрузки Дзена')
+    def switch_to_dzen_tab(self):
+        # Логотип Яндекса открывает Дзен в новой вкладке.
+        # Ждём, пока появится вторая вкладка, переключаемся на неё
+        # и ждём, пока URL начнёт содержать "dzen".
+        self.wait_number_of_windows(2)
+        self.switch_to_window(1)
+        self.wait_url_contains(DZEN_URL_PART)
 
     @allure.step('Закрыть попап "Установить Яндекс Браузер", если он показался')
     def close_browser_popup(self):
-        # На Дзене может появиться попап "Установить Яндекс Браузер" — закрываем его, если он есть
+        # Попап появляется не всегда, поэтому ловим его через try/except
         try:
-            decline_button = WebDriverWait(self.driver, 7).until(
-                expected_conditions.element_to_be_clickable(DzenPageLocators.POPUP_DECLINE_BUTTON)
-            )
-            decline_button.click()
+            self.click_on_element(DzenPageLocators.POPUP_DECLINE_BUTTON)
         except Exception:
-            # Если попап не появился, просто продолжаем тест — игнорируем исключение
+            # Попапа нет — это нормально, идём дальше
             pass
 
-    def get_current_url(self):
-        return self.driver.current_url
+    @allure.step('Проверить, что URL содержит "{url_part}"')
+    def check_url_contains(self, url_part):
+        assert url_part in self.get_current_url(), (
+            f'URL не содержит "{url_part}". Текущий URL: {self.get_current_url()}'
+        )
